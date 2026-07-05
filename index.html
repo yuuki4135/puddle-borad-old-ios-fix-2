@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>撮影ボード</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin:0; padding:0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", sans-serif;
+    background: #fff; color: #000;
+    -webkit-user-select: none; user-select: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* メイン画面は端末の表示領域ぴったり。iOS対策で 100vh ではなく svh/dvh を優先 */
+  .screen {
+    display: -webkit-box; display: flex;
+    -webkit-box-orient: vertical; -webkit-box-direction: normal;
+    flex-direction: column;
+    height: 100vh;
+    height: 100svh;
+    overflow: hidden;
+  }
+  .date { padding: 12px; text-align: center; border-bottom: 3px solid #000; font-size: 26px; font-weight: 700; line-height: 1.2; }
+
+  /* 面セクション */
+  .face { -webkit-box-flex:1; flex: 1 1 auto; display:-webkit-box; display:flex; -webkit-box-orient:vertical; -webkit-box-direction:normal; flex-direction: column; -webkit-box-pack:center; justify-content: center; -webkit-box-align:center; align-items: center; border-bottom: 3px solid #000; padding: 6px; background:#fdf3f2; min-height:0; }
+  .facerow { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; width:100%; }
+  .facevalwrap { display:-webkit-box; display:flex; -webkit-box-align:baseline; align-items:baseline; -webkit-box-pack:center; justify-content:center; min-width: 34vw; }
+  .faceval { font-size: 14vw; font-weight: 800; line-height: 1.0; color:#b5443a; }
+  .faceunit { font-size: 8vw; font-weight: 800; color:#b5443a; margin-left: 1vw; }
+  .facebtn { width: 16vw; height: 16vw; max-width:90px; max-height:90px; margin: 0 3vw; border:none; border-radius: 16px; background:#b5443a; color:#fff; font-size: 9vw; font-weight: 800; font-family: inherit; line-height:1.0; }
+  .facebtn:active { background:#8f332c; }
+
+  /* 現在時刻 */
+  .mid { -webkit-box-flex:1; flex: 1 1 auto; display: -webkit-box; display:flex; -webkit-box-orient:vertical; -webkit-box-direction:normal; flex-direction: column; -webkit-box-pack:center; justify-content: center; -webkit-box-align:center; align-items: center; border-bottom: 3px solid #000; padding: 6px; min-height:0; }
+  .nowlabel { font-size: 17px; font-weight: 700; color:#333; }
+  .clock { font-size: 16vw; font-weight: 800; line-height: 1.0; }
+
+  /* 経過 */
+  .bottom { -webkit-box-flex:1; flex: 1 1 auto; display:-webkit-box; display:flex; -webkit-box-orient:vertical; -webkit-box-direction:normal; flex-direction: column; -webkit-box-pack:center; justify-content: center; -webkit-box-align:center; align-items: center; background: #1f5f8b; color: #fff; padding: 6px; min-height:0; }
+  .elapsedlabel { font-size: 17px; font-weight: 700; }
+  .elapsed { font-size: 18vw; font-weight: 800; line-height: 1.0; }
+  .elapsedsub { font-size: 15px; margin-top: 2px; }
+
+  .bar { display:-webkit-box; display:flex; padding: 8px; background: #eef1f4; }
+  .bar button { -webkit-box-flex:1; flex: 1; margin: 0 3px; padding: 14px 4px; font-size: 15px; font-weight: 700; border: none; border-radius: 10px; background: #1f5f8b; color: #fff; font-family: inherit; }
+  .bar button.ghost { background: #c9d2da; color:#1c2530; }
+  .bar button.warn { background: #b5443a; }
+
+  /* 画面外（スクロールで出る）設定エリア */
+  .extra { padding: 18px 14px 40px; background:#f3f6f9; border-top: 3px solid #000; }
+  .extra h2 { font-size: 15px; font-weight:700; color:#333; margin-bottom: 10px; text-align:center; }
+  .extra .row { display:-webkit-box; display:flex; -webkit-box-align:center; align-items:center; -webkit-box-pack:center; justify-content:center; margin-bottom: 10px; }
+  .extra .tinput { font-size: 30px; font-weight:700; width: 78px; padding: 10px 4px; border: 2px solid #1f5f8b; border-radius: 10px; font-family: inherit; text-align:center; background:#fff; color:#000; -webkit-appearance:none; appearance:none; }
+  .extra .colon { font-size: 30px; font-weight:800; padding: 0 6px; color:#1f5f8b; }
+  .extra .setbtn { width:100%; padding: 15px; font-size: 16px; font-weight:700; border:none; border-radius:10px; background:#1f5f8b; color:#fff; font-family:inherit; }
+  .extra .setbtn:active { background:#164863; }
+  .extra .hint { font-size: 12px; color:#666; text-align:center; margin-top: 8px; line-height:1.5; }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <div class="date" id="date">----/--/--</div>
+
+    <div class="face">
+      <div class="facerow">
+        <button class="facebtn" id="faceMinus">−</button>
+        <div class="facevalwrap">
+          <span class="faceval" id="faceVal">1</span><span class="faceunit">面</span>
+        </div>
+        <button class="facebtn" id="facePlus">＋</button>
+      </div>
+    </div>
+
+    <div class="mid">
+      <div class="nowlabel">現在時刻</div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+
+    <div class="bottom">
+      <div class="elapsedlabel">散水からの経過</div>
+      <div class="elapsed" id="elapsed">0:00</div>
+      <div class="elapsedsub" id="startedAt">未スタート</div>
+    </div>
+
+    <div class="bar">
+      <button id="startBtn">散水開始</button>
+      <button class="ghost" id="pauseBtn">一時停止</button>
+      <button class="warn" id="resetBtn">リセット</button>
+    </div>
+  </div>
+
+  <!-- 普段は画面外。下にスクロールすると出てくる -->
+  <div class="extra">
+    <h2>開始時刻を手入力</h2>
+    <div class="row">
+      <input class="tinput" id="mHour" type="number" pattern="[0-9]*" min="0" max="23" placeholder="時">
+      <span class="colon">:</span>
+      <input class="tinput" id="mMin" type="number" pattern="[0-9]*" min="0" max="59" placeholder="分">
+      <span class="colon">:</span>
+      <input class="tinput" id="mSec" type="number" pattern="[0-9]*" min="0" max="59" placeholder="秒">
+    </div>
+    <button class="setbtn" id="manualSetBtn">この時刻を開始にする</button>
+    <div class="hint">散水を始めた時刻を後から入力できます。<br>今日の日付でその時刻から経過を計算します。</div>
+  </div>
+<script>
+function z(n){ n = String(n); return n.length < 2 ? '0' + n : n; }
+
+var days = ['日','月','火','水','木','金','土'];
+function updateClock(){
+  var d = new Date();
+  document.getElementById('date').innerHTML =
+    d.getFullYear() + '/' + z(d.getMonth()+1) + '/' + z(d.getDate()) + ' (' + days[d.getDay()] + ')';
+  document.getElementById('clock').innerHTML =
+    z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds());
+}
+updateClock();
+setInterval(updateClock, 250);
+
+/* 面番号 */
+var faceNum = 1;
+var faceValEl = document.getElementById('faceVal');
+function renderFace(){ faceValEl.innerHTML = faceNum; }
+document.getElementById('facePlus').onclick = function(){ faceNum++; renderFace(); };
+document.getElementById('faceMinus').onclick = function(){ if (faceNum > 1) faceNum--; renderFace(); };
+
+/* タイマー */
+var startTime = null, paused = false, pausedAccum = 0, pauseStart = null;
+var elapsedEl = document.getElementById('elapsed');
+var startedAtEl = document.getElementById('startedAt');
+var pauseBtn = document.getElementById('pauseBtn');
+
+function fmtElapsed(ms){
+  if (ms < 0) ms = 0;
+  var t = Math.floor(ms/1000);
+  var h = Math.floor(t/3600);
+  var m = Math.floor((t%3600)/60);
+  var s = t%60;
+  if (h > 0) return h + ':' + z(m) + ':' + z(s);
+  return m + ':' + z(s);
+}
+function updateElapsed(){
+  if (startTime === null || paused) return;
+  elapsedEl.innerHTML = fmtElapsed(new Date().getTime() - startTime - pausedAccum);
+}
+setInterval(updateElapsed, 250);
+
+function setStartedLabel(d){
+  startedAtEl.innerHTML = '散水: ' + z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds()) + ' から';
+}
+
+document.getElementById('startBtn').onclick = function(){
+  var d = new Date();
+  startTime = d.getTime();
+  pausedAccum = 0; paused = false; pauseStart = null;
+  pauseBtn.innerHTML = '一時停止';
+  setStartedLabel(d);
+  elapsedEl.innerHTML = '0:00';
+};
+pauseBtn.onclick = function(){
+  if (startTime === null) return;
+  if (!paused) { paused = true; pauseStart = new Date().getTime(); pauseBtn.innerHTML = '再開'; }
+  else { paused = false; pausedAccum += new Date().getTime() - pauseStart; pauseBtn.innerHTML = '一時停止'; }
+};
+document.getElementById('resetBtn').onclick = function(){
+  startTime = null; paused = false; pausedAccum = 0; pauseStart = null;
+  elapsedEl.innerHTML = '0:00'; startedAtEl.innerHTML = '未スタート'; pauseBtn.innerHTML = '一時停止';
+};
+
+/* 開始時刻の手入力 */
+document.getElementById('manualSetBtn').onclick = function(){
+  var hv = document.getElementById('mHour').value;
+  var mv = document.getElementById('mMin').value;
+  var sv = document.getElementById('mSec').value;
+  if (hv === '' || mv === '') { alert('時と分を入力してください'); return; }
+  var hh = parseInt(hv, 10);
+  var mm = parseInt(mv, 10);
+  var ss = (sv === '') ? 0 : parseInt(sv, 10);
+  if (isNaN(hh) || isNaN(mm) || isNaN(ss) || hh < 0 || hh > 23 || mm < 0 || mm > 59 || ss < 0 || ss > 59) {
+    alert('時は0〜23、分・秒は0〜59で入力してください'); return;
+  }
+  var now = new Date();
+  var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, ss, 0);
+  // 未来時刻を入れた場合は前日扱いにする（深夜の作業対策）
+  if (d.getTime() > now.getTime()) { d.setDate(d.getDate() - 1); }
+  startTime = d.getTime();
+  pausedAccum = 0; paused = false; pauseStart = null;
+  pauseBtn.innerHTML = '一時停止';
+  setStartedLabel(d);
+  updateElapsed();
+  // メイン画面へ戻す
+  window.scrollTo(0, 0);
+};
+
+renderFace();
+</script>
+</body>
+</html>
